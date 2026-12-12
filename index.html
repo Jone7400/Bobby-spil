@@ -1,21 +1,29 @@
 <!doctype html>
 <html lang="da"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Juleløb</title>
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#131d3c"><title>Juleløb</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#101c32;color:#fff4d8;font:16px system-ui;min-height:100svh;display:grid;place-items:center;padding:20px}main{width:min(920px,100%)}header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}h1{font:700 clamp(38px,8vw,72px) Georgia;margin:0 0 12px}.score{font-variant-numeric:tabular-nums;color:#f6cb80}.stage{position:relative;border:1px solid #718aab;border-radius:20px;overflow:hidden;background:#243954}canvas{display:block;width:100%;height:auto}.overlay{position:absolute;inset:0;display:grid;place-content:center;text-align:center;background:#101c32a8;padding:8px}.overlay[hidden]{display:none}.overlay h2{margin:0;font:700 clamp(24px,6vw,48px) Georgia}.overlay p{margin:8px 0 12px}button{border:0;border-radius:12px;padding:12px 20px;font:700 16px system-ui;cursor:pointer;background:#ffcf77;color:#1b263c;touch-action:none}button:active{background:#fff0c1}.buttons{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}.buttons button{background:#283e5c;color:#fff4d8;min-height:52px;user-select:none}small{display:block;text-align:center;margin-top:12px;color:#c0d0e5}
-
-body{display:block;padding:0}
-main{width:100%;height:100dvh;min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);background:#101c32}
-header{padding:8px 14px;align-items:center;gap:6px}
-h1{font-size:clamp(24px,5vw,46px);margin:0}
-.score{font-size:clamp(12px,3vw,16px)}
-.stage{display:grid;place-items:center;border:0;border-radius:0;background:linear-gradient(#131d3c 0 52%,#d7e8f4 88%)}
-canvas{width:100%;height:100%;min-height:0;object-fit:contain}
-.buttons{margin:0;padding:8px;grid-template-columns:1fr 1fr}
-.toolbar{display:flex;gap:5px}
-.toolbar button{padding:7px 8px;font-size:13px}
+*{box-sizing:border-box}
+html,body{margin:0;overflow:hidden;overscroll-behavior:none;background:#131d3c;color:#fff4d8;font:16px system-ui}
+html,body,main{touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+main{position:relative;width:100%;height:100vh;height:100dvh;overflow:hidden;isolation:isolate}
+.stage{position:absolute;inset:0}
+canvas{display:block;width:100%;height:100%}
+header,.buttons{position:absolute;z-index:2;display:flex;align-items:center;gap:8px;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right))}
+header{top:max(10px,env(safe-area-inset-top));justify-content:space-between;flex-wrap:wrap}
+h1{font:700 clamp(24px,6vw,48px) Georgia;margin:0}
+.score{color:#ffd78f;font-size:clamp(12px,3.8vw,16px);font-variant-numeric:tabular-nums}
+.toolbar{display:flex;gap:6px}
+.toolbar button{padding:8px 10px;font-size:13px;background:#243854;color:#fff4d8}
+.overlay{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:24px;background:#101c3266}
+.overlay[hidden]{display:none}
+.overlay h2{margin:0;font:700 clamp(28px,8vw,60px) Georgia}
+.overlay p{margin:10px 0 16px}
+button{border:0;border-radius:12px;padding:12px 20px;font:700 16px system-ui;cursor:pointer;background:#ffcf77;color:#1b263c;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.buttons{bottom:calc(10px + env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr 1fr}
+.buttons,.buttons button{touch-action:none}
+.buttons button{background:#263e5a;color:#fff4d8;min-height:54px;padding-inline:8px}
+.buttons button:active{background:#3d5b7d}
 small{display:none}
-@media (max-width:400px){h1{font-size:22px}.toolbar button{font-size:12px;padding:6px}}
 </style>
 <main><header><h1>Juleløb</h1><div class="score" id="score">0 m · Rekord 0 m</div><div class="toolbar"><button id="sound" aria-pressed="true" aria-label="Slå julemusik fra">Lyd til</button><button id="fullscreen" hidden>Fuld skærm</button></div></header>
 <div class="stage"><canvas id="game" width="800" height="360" aria-label="Juleløb gennem en snedækket skov"></canvas><div class="overlay" id="overlay"><h2 id="heading">Klar til juleløb?</h2><p id="message">Hop over gaverne og duk dig under guirlanderne.</p><button id="start">Start</button></div></div>
@@ -23,7 +31,26 @@ small{display:none}
 <script>
 const canvas=document.querySelector('#game'), c=canvas.getContext('2d');
 const score=document.querySelector('#score'), overlay=document.querySelector('#overlay'), heading=document.querySelector('#heading'), message=document.querySelector('#message'), start=document.querySelector('#start');
-const ground=292, playerX=123, sprite=new Image();
+const sprite=new Image(), controls=document.querySelector('.buttons');
+let worldWidth=800, worldHeight=360, ground=292, playerX=123, sky;
+function resizeScene(){
+ const {width,height}=canvas.getBoundingClientRect();
+ if(!width||!height)return;
+ const scale=Math.min(width/(width<640?540:800),height/300,1.65);
+ const density=Math.min(window.devicePixelRatio||1,2);
+ canvas.width=Math.round(width*density);
+ canvas.height=Math.round(height*density);
+ c.setTransform(scale*density,0,0,scale*density,0,0);
+ worldWidth=width/scale;
+ worldHeight=height/scale;
+ playerX=Math.min(123,worldWidth*.20);
+ ground=(controls.getBoundingClientRect().top-canvas.getBoundingClientRect().top)/scale-15;
+ sky=c.createLinearGradient(0,0,0,ground);
+ sky.addColorStop(0,'#131d3c');
+ sky.addColorStop(1,'#597b9b');
+}
+new ResizeObserver(resizeScene).observe(canvas);
+resizeScene();
 let frameRects=[], playing=false, time=0, distance=0, best=0, lift=0, velocity=0, next=0, obstacles=[], previous=0;
 const held=new Set();
 const sound=document.querySelector('#sound'), fullscreen=document.querySelector('#fullscreen');
@@ -73,13 +100,29 @@ sprite.src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAwAAAADACAYAAACzgQSnAA
 function box(x,y,w,h,color){c.fillStyle=color;c.fillRect(x,y,w,h)}
 function oval(x,y,rx,ry,color){c.fillStyle=color;c.beginPath();c.ellipse(x,y,rx,ry,0,0,7);c.fill()}
 function tree(x,y,s,color){c.fillStyle=color;c.beginPath();c.moveTo(x,y-s);c.lineTo(x-s*.31,y-s*.45);c.lineTo(x-s*.19,y-s*.45);c.lineTo(x-s*.44,y);c.lineTo(x+s*.44,y);c.lineTo(x+s*.19,y-s*.45);c.lineTo(x+s*.31,y-s*.45);c.closePath();c.fill()}
-const sky=c.createLinearGradient(0,0,0,ground);sky.addColorStop(0,'#131d3c');sky.addColorStop(1,'#597b9b');
+
 function landscape(){
- box(0,0,800,360,sky);oval(674,68,31,31,'#fff0c9');
- for(let i=0;i<42;i++){const x=((i*193-time*(10+i%4*7))%810+810)%810;oval(x,(i*71+time*16)%290,1+i%3*.55,1+i%3*.55,'#e1eeff')}
- for(let i=0;i<10;i++){const x=((i*102-distance*2.6)%1020+1020)%1020-110;tree(x,ground+3,75+(i*29)%95,'#304f6c')}
- box(0,ground,800,68,'#d7e8f4');box(0,ground,800,5,'#fff6e2');
- for(let i=0;i<14;i++){const x=((i*72-distance*10)%1008+1008)%1008-100;oval(x,315+(i*17)%40,14+i%3*5,2,'#adc9df')}
+ box(0,0,worldWidth,worldHeight,sky);
+ const moonX=worldWidth*.83, moonY=ground*.22;
+ oval(moonX,moonY,40,40,'#ffffff14');
+ oval(moonX,moonY,30,30,'#fff0c9');
+ for(let i=0;i<78;i++){
+  const wrap=worldWidth+20;
+  const x=((i*193-time*(10+i%4*7))%wrap+wrap)%wrap;
+  oval(x,(i*71+time*16)%ground,1+i%3*.55,1+i%3*.55,'#e1eeff');
+ }
+ const treeCount=Math.ceil(worldWidth/95)+3, forestWidth=treeCount*95;
+ for(let i=0;i<treeCount;i++){
+  const x=((i*95-distance*2.6)%forestWidth+forestWidth)%forestWidth-95;
+  tree(x,ground+3,75+(i*29)%95,'#304f6c');
+ }
+ box(0,ground,worldWidth,worldHeight-ground,'#d7e8f4');
+ box(0,ground,worldWidth,5,'#fff6e2');
+ const trailCount=Math.ceil(worldWidth/70)+2, trailWidth=trailCount*70;
+ for(let i=0;i<trailCount;i++){
+  const x=((i*70-distance*10)%trailWidth+trailWidth)%trailWidth-70;
+  oval(x,ground+18+(i*17)%40,14+i%3*5,2,'#adc9df');
+ }
 }
 function drawObstacle(o){
  if(o.high){
@@ -114,9 +157,9 @@ function stop(){playing=false;best=Math.max(best,Math.floor(distance));try{local
 function tick(now){
  const dt=Math.min(.034,(now-previous)/1000);previous=now;
  if(playing){
-  time+=dt;const speed=Math.min(470,245+time*4.2);distance+=speed*dt/10;
+  time+=dt;const speed=Math.min(470,245+time*4.2)*Math.min(1,worldWidth/690);distance+=speed*dt/10;
   if(lift>0||velocity>0){lift=Math.max(0,lift+velocity*dt);velocity-=1550*dt;if(lift===0)velocity=0}
-  if(time>=next){obstacles.push({x:810,high:Math.random()<.48});next=time+1.25+Math.random()*.55}
+  if(time>=next){obstacles.push({x:worldWidth+10,high:Math.random()<.48});next=time+1.25+Math.random()*.55}
   obstacles=obstacles.filter(o=>o.x>-60);
   for(const o of obstacles){
    o.x-=speed*dt;
@@ -129,7 +172,8 @@ function tick(now){
  landscape();for(const o of obstacles)drawObstacle(o);drawPlayer();requestAnimationFrame(tick);
 }
 start.onclick=reset;
-document.querySelector('#jump').addEventListener('pointerdown',e=>{e.preventDefault();hop()});
+const jump=document.querySelector('#jump');
+jump.addEventListener('pointerdown',e=>{e.preventDefault();hop()});
 const duck=document.querySelector('#duck');
 duck.addEventListener('pointerdown',e=>{
  e.preventDefault();if(!playing)reset();
@@ -141,7 +185,14 @@ duck.addEventListener('pointerdown',e=>{
 for(const type of ['pointerup','pointercancel','lostpointercapture']){
  addEventListener(type,e=>held.delete(e.pointerId),true);
 }
-duck.addEventListener('contextmenu',e=>{e.preventDefault();held.clear()});
+const gameScreen=document.querySelector('main');
+for(const event of ['selectstart','contextmenu','dblclick']){
+ gameScreen.addEventListener(event,e=>e.preventDefault());
+}
+for(const button of [jump,duck]){
+ // The game handles these presses via pointer events. Suppress Safari's tap actions.
+ button.addEventListener('touchend',e=>e.preventDefault(),{passive:false});
+}
 addEventListener('keydown',e=>{if(!['Space','ArrowUp','ArrowDown'].includes(e.code))return;if(e.target===start&&e.code==='Space')return;e.preventDefault();if(e.repeat)return;if(e.code==='ArrowDown'){if(!playing)reset();held.add('keyboard')}else hop()});
 addEventListener('keyup',e=>{if(e.code==='ArrowDown')held.delete('keyboard')});
 addEventListener('blur',()=>held.clear());
