@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="da"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#131d3c"><title>Juleløb</title>
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#131d3c"><title>Bobby’s julespil</title>
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;overflow:hidden;overscroll-behavior:none;background:#131d3c;color:#fff4d8;font:16px system-ui}
@@ -10,7 +10,10 @@ main{position:relative;width:100%;height:100vh;height:100dvh;overflow:hidden;iso
 canvas{display:block;width:100%;height:100%}
 header,.buttons{position:absolute;z-index:2;display:flex;align-items:center;gap:8px;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right))}
 header{top:max(10px,env(safe-area-inset-top));justify-content:space-between;flex-wrap:wrap}
-h1{font:700 clamp(24px,6vw,48px) Georgia;margin:0}
+h1{font:700 clamp(30px,8vw,60px) Georgia;margin:0;text-align:center;flex-basis:100%}
+.title-decoration{display:inline-block;font-size:.57em;vertical-align:middle;margin-inline:.25em}
+.bauble{display:inline-block;width:.46em;height:.46em;margin-left:.23em;vertical-align:middle;border-radius:50%;background:radial-gradient(circle at 30% 28%,#ffd1b4,#e85a6f 48%,#95253e);box-shadow:0 -.14em 0 -.09em #ffd78f}
+.bauble.gold{background:radial-gradient(circle at 30% 28%,#fff5b6,#e8af53 48%,#a65b26)}
 .score{color:#ffd78f;font-size:clamp(12px,3.8vw,16px);font-variant-numeric:tabular-nums}
 .toolbar{display:flex;gap:6px}
 .toolbar button{padding:8px 10px;font-size:13px;background:#243854;color:#fff4d8}
@@ -21,13 +24,13 @@ h1{font:700 clamp(24px,6vw,48px) Georgia;margin:0}
 button{border:0;border-radius:12px;padding:12px 20px;font:700 16px system-ui;cursor:pointer;background:#ffcf77;color:#1b263c;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .buttons{bottom:calc(10px + env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr 1fr}
 .buttons,.buttons button{touch-action:none}
-.buttons button{background:#263e5a;color:#fff4d8;min-height:54px;padding-inline:8px}
+.buttons button{background:#263e5a;color:#fff4d8;min-height:clamp(62px,11dvh,100px);padding-inline:8px;font-size:clamp(19px,5vw,27px)}
 .buttons button:active{background:#3d5b7d}
 small{display:none}
 </style>
-<main><header><h1>Juleløb</h1><div class="score" id="score">0 m · Rekord 0 m</div><div class="toolbar"><button id="sound" aria-pressed="true" aria-label="Slå julemusik fra">Lyd til</button><button id="fullscreen" hidden>Fuld skærm</button></div></header>
-<div class="stage"><canvas id="game" width="800" height="360" aria-label="Juleløb gennem en snedækket skov"></canvas><div class="overlay" id="overlay"><h2 id="heading">Klar til juleløb?</h2><p id="message">Hop over gaverne og duk dig under guirlanderne.</p><button id="start">Start</button></div></div>
-<div class="buttons"><button id="jump">↑ Hop</button><button id="duck">↓ Hold for at dukke</button></div><small>Mellemrum eller ↑ for at hoppe. Hold ↓ for at dukke.</small></main>
+<main><header><h1><span class="title-decoration" aria-hidden="true">🎄<i class="bauble"></i></span>Bobby’s julespil<span class="title-decoration" aria-hidden="true"><i class="bauble gold"></i>🎄</span></h1><div class="score" id="score">0 m · Rekord 0 m</div><div class="toolbar"><button id="sound" aria-pressed="true" aria-label="Slå julemusik fra">Lyd til</button><button id="fullscreen" hidden>Fuld skærm</button></div></header>
+<div class="stage"><canvas id="game" width="800" height="360" aria-label="Juleløb gennem en snedækket skov"></canvas><div class="overlay" id="overlay"><h2 id="heading">Klar, Bobby?</h2><p id="message">Hop over gaverne og duk dig under guirlanderne.</p><button id="start">Start</button></div></div>
+<div class="buttons"><button id="jump">↑ Hop</button><button id="duck">↓ Duk (hold)</button></div><small>Mellemrum eller ↑ for at hoppe. Hold ↓ for at dukke.</small></main>
 <script>
 const canvas=document.querySelector('#game'), c=canvas.getContext('2d');
 const score=document.querySelector('#score'), overlay=document.querySelector('#overlay'), heading=document.querySelector('#heading'), message=document.querySelector('#message'), start=document.querySelector('#start');
@@ -151,21 +154,21 @@ function drawPlayer(){
  oval(playerX+(low?23:13),bodyY-12,2,2,'#263448');
 }
 function updateScore(){score.textContent=Math.floor(distance)+' m · Rekord '+best+' m'}
-function reset(){playing=true;distance=0;time=0;lift=0;velocity=0;next=0.8;obstacles=[];held.clear();overlay.hidden=true;updateScore();startMusic()}
-function hop(){if(!playing){reset();return}held.clear();if(lift===0)velocity=570}
+function reset(){playing=true;distance=0;time=0;lift=0;velocity=0;next=1.25;obstacles=[];held.clear();overlay.hidden=true;updateScore();startMusic()}
+function hop(){if(!playing){reset();return}held.clear();if(lift===0)velocity=590}
 function stop(){playing=false;best=Math.max(best,Math.floor(distance));try{localStorage.setItem('juleloeb-rekord',best)}catch{}updateScore();heading.textContent='Flot løbet!';message.textContent='Du nåede '+Math.floor(distance)+' meter.';start.textContent='Spil igen';overlay.hidden=false}
 function tick(now){
  const dt=Math.min(.034,(now-previous)/1000);previous=now;
  if(playing){
-  time+=dt;const speed=Math.min(470,245+time*4.2)*Math.min(1,worldWidth/690);distance+=speed*dt/10;
+  time+=dt;const speed=Math.min(340,200+time*2.7)*Math.min(1,worldWidth/690);distance+=speed*dt/10;
   if(lift>0||velocity>0){lift=Math.max(0,lift+velocity*dt);velocity-=1550*dt;if(lift===0)velocity=0}
-  if(time>=next){obstacles.push({x:worldWidth+10,high:Math.random()<.48});next=time+1.25+Math.random()*.55}
+  if(time>=next){obstacles.push({x:worldWidth+10,high:distance>55&&Math.random()<.40});next=time+1.85+Math.random()*.65}
   obstacles=obstacles.filter(o=>o.x>-60);
   for(const o of obstacles){
    o.x-=speed*dt;
-   const low=held.size>0&&lift===0, bottom=ground-lift, top=bottom-(low?45:70);
-   const upper=ground-(o.high?87:35), lower=ground-(o.high?56:0);
-   if(playerX+12>o.x+2&&playerX-11<o.x+(o.high?54:40)&&bottom>upper&&top<lower){stop();break}
+   const low=held.size>0&&lift===0, bottom=ground-lift, top=bottom-(low?42:66);
+   const upper=ground-(o.high?87:30), lower=ground-(o.high?60:0);
+   if(playerX+9>o.x+5&&playerX-8<o.x+(o.high?51:37)&&bottom>upper&&top<lower){stop();break}
   }
   updateScore();
  }
